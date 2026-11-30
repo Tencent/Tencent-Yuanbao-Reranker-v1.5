@@ -159,9 +159,14 @@ Three configs are provided:
 
 | Config | Stage 1 | Stage 2 | Stage 3 |
 | :--- | :--- | :--- | :--- |
-| `train-0.6b-i2560-l18.json` | `--target_inter 2560` | `ee.layer_indices = [17]` | `--depth 18` |
+| `train-0.6b-i2560-l18.json` | `--target_inter 2560` | `ee.layer_indices = [17, 19, 21, 23, 25]` | `--depth 18` |
 | `train-4b-i8192-l24.json` | `--target_inter 8192` | `ee.layer_indices = [23, 27, 31]` | `--depth 24` |
 | `train-4b-i8192-q24kv6-l24.json` | `--target_inter 8192 --target_kv_heads 6` | same | `--depth 24` |
+
+The 0.6B targets supervise readouts after layers 18, 20, 22, 24 and 26 (indices `17, 19, 21, 23,
+25`) while retaining the first 18 layers; the 4B targets supervise after layers 24, 28 and 32
+(indices `23, 27, 31`) while retaining the first 24. All readouts share the final norm and the tied
+`lm_head`, so they cost no new parameters and are captured in one full-depth forward pass.
 
 ## Running
 
@@ -184,6 +189,13 @@ The run writes the model and `training_state.pt` to `output_dir`, plus `step-N/`
 One step consumes `batch_size * grad_accum * world_size` groups. The reported runs used 128 groups per
 step over 21,502 steps, which is about 2.75M groups; the same token budget can be reached with fewer
 devices and a larger `grad_accum`, at proportionally more wall time.
+
+The rest of the reported recipe, reproduced by the shipped configs: AdamW with
+`beta = (0.9, 0.999)` and `eps = 1e-8`, peak learning rate `1e-5` under cosine decay with 5% warmup,
+zero weight decay, gradient clipping at 1, 4,096-token sequences without packing, BF16 model
+computation with FP32 score and margin arithmetic. The reported runs also used ZeRO-2 and
+FlashAttention-2; this repository trains with `torchrun` DDP and SDPA, which changes throughput but
+not the objective or the exported weights.
 
 ## What is not provided
 

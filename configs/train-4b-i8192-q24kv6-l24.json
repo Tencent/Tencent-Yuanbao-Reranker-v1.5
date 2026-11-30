@@ -4,8 +4,8 @@
     "Stage 1: python -m yuanbao_reranker.prune.ffn_head --target_inter 8192 --target_kv_heads 6 ...",
     "Stage 2: this config, trained at the full 36-layer depth.",
     "Stage 3: python -m yuanbao_reranker.export --depth 24 --check-data <groups.jsonl>",
-    "Head removal costs 1.30 average points for a further 6.2% of parameters, so it is worth it ",
-    "only when the budget is tight."
+    "Head removal buys a further 6.2% of parameters for 0.55 average points on Yuanbao and 1.30 ",
+    "on Qwen3, so it is worth it only when the budget is tight."
   ],
 
   "model": "./models/qwen3-4b-i8192-q24kv6-wanda",

@@ -4,8 +4,8 @@
     "Stage 1: python -m yuanbao_reranker.prune.importance --target_inter 2560 ...",
     "Stage 2: this config, trained at the full 28-layer depth.",
     "Stage 3: python -m yuanbao_reranker.export --depth 18 --check-data <groups.jsonl>",
-    "Only the retained prefix (layer index 17) is supervised; the report does not specify ",
-    "auxiliary depths for the 0.6B target, so none are invented here."
+    "Readouts after layers 18/20/22/24/26 (indices 17/19/21/23/25) are supervised; the",
+    "exported target keeps the first 18 layers."
   ],
 
   "model": "./models/qwen3-0.6b-i2560-wanda",
@@ -33,7 +33,7 @@
 
   "ee": {
     "enabled": true,
-    "layer_indices": [17],
+    "layer_indices": [17, 19, 21, 23, 25],
     "main_loss_weight": 1.0,
     "layer_loss_weight": 1.0,
     "rank_weight": 1.0,

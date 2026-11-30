@@ -3,6 +3,7 @@
   "_notes": [
     "Keys starting with an underscore are ignored by the loader; use them for comments.",
     "ee.layer_indices are 0-based. The last layer is the teacher and must not appear.",
+    "The shipped 0.6B shape supervises indices 17/19/21/23/25 and retains the first 18 layers.",
     "Depth pruning = supervise the retained prefix here, then run `python -m yuanbao_reranker.export`.",
     "Set rank_weight to 0 to train without teacher scores."
   ],
@@ -32,7 +33,7 @@
 
   "ee": {
     "enabled": true,
-    "layer_indices": [17],
+    "layer_indices": [17, 19, 21, 23, 25],
     "main_loss_weight": 1.0,
     "layer_loss_weight": 1.0,
     "rank_weight": 1.0,

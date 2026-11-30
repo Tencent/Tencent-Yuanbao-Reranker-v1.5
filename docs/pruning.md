@@ -33,6 +33,11 @@ python -m yuanbao_reranker.prune.calib \
 `--pairs` expects jsonl with `{"query", "document"[, "instruction"]}`. `--text` takes one sample per
 line instead, which is less faithful because the prompt chrome is missing.
 
+The reported runs draw **4,096 prompt-only** examples from the recovery training mixture in
+proportion to its components, with `--seed 42` and a 4,096-token cutoff. Inputs follow the source
+tokenizer and template and carry no generated relevance answer. Squared activations are accumulated
+over valid tokens only -- padding is excluded -- and normalised by the token count.
+
 Materialising the set first is not ceremony: every criterion and every target width must consume the
 identical rows, otherwise the checkpoints are not comparable. The output is jsonl with a `text`
 field plus `calib_4096_meta.json` recording the sampling parameters.
@@ -99,9 +104,13 @@ python -m yuanbao_reranker.prune.head \
 With `--criterion weight_norm` no calibration data is needed, but the result is a control baseline:
 weight magnitude alone does not see how much work a head does.
 
-Head removal is the weakest of the three axes. On the 4B target it costs **1.30 average points for a
-further 6.2%** of parameters, spread rather than concentrated (about -2.5 code, -1.6 Chinese, -0.25
-long documents). Worth it only when the budget is genuinely tight.
+Head removal is the weakest of the three axes. At 4B, `Q32/KV8 -> Q24/KV6` removes a further **6.2%**
+of parameters relative to I+L, at a cost of **0.55 average points on Yuanbao and 1.30 on Qwen3**. At
+0.6B, `Q16/KV8 -> Q12/KV6` removes 0.028B parameters and costs 0.61 and 1.04 points respectively.
+The cost is checkpoint-dependent, so treat head pruning as a tighter budget rather than a free win.
+
+Each layer keeps the same channel count, and retained FFN widths are multiples of 512; which channels
+survive can differ layer by layer.
 
 ## FFN and heads together
 
@@ -132,21 +141,18 @@ changes the output, and whether the change is acceptable has to be judged on a b
 
 ## Choosing the criterion
 
-Single-criterion AUC on the mxbai 4864 -> 4096 FFN cut, same eval set:
+The report evaluates `wanda`: it follows Wanda's activation-weight principle and extends it from
+individual weights to coupled structural channels. `sparsegpt` is shipped as the reconstruction-based
+alternative. `weight_norm` looks only at weight magnitude and ignores activation scale, so it is kept
+for fast shape checks; any checkpoint intended for use should come from `wanda` or `sparsegpt`.
 
-| Criterion | AUC |
-| :--- | ---: |
-| `weight_norm` | ~0.55 (essentially random) |
-| `wanda` | ~0.71 |
-| no pruning | ~0.81 |
-
-`weight_norm` looks only at weight magnitude and ignores activation scale, so on rerankers it
-collapses to near-random quality. It is kept for fast shape checks; any checkpoint intended for use
-should come from WANDA or SparseGPT.
+Both are fixed-checkpoint heuristics. They depend on the source parameterisation and are not claimed
+as invariant functional-importance measures.
 
 ## Notes
 
-* Pruning shrinks weights, not activations, so peak memory at fixed `batch x seq` barely moves.
+* Pruning shrinks weights, not activations: at fixed `batch x seq` the peak is dominated by the
+  activations, so the report claims latency savings rather than measured memory savings.
 * Saliency is measured once on the fixed source: no reconstruction and no iterative re-estimation.
 * Order matters. Width and heads are sliced first; depth is dropped only after recovery, because a
   truncated block cannot be trained back.

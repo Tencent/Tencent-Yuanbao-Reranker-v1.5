@@ -49,10 +49,11 @@ python -m yuanbao_reranker.latency report \
 Per stage the script writes a CSV, `env.json` (driver, clocks, library versions) and
 `gpu_samples.csv` (clock and power time series, so a throttled run is visible afterwards).
 
-## Measured: Qwen3-Reranker-0.6B -> I2560/L18 on one H20
+## Measured: Qwen3-Reranker-0.6B on one accelerator
 
 BF16, SDPA, `max_len 8192`. 0.596B -> 0.410B: 31.16% fewer parameters, parameter ratio 1.45x;
-decoder FLOPs at `T = 2048` retain 59.21%.
+decoder FLOPs at `T = 2048` retain 59.21%. The I+H+L target reaches 0.382B and 50.75% decoder-FLOP
+retention.
 
 ### L1 — fixed-length forward, GPU-busy per document
 
@@ -66,15 +67,23 @@ decoder FLOPs at `T = 2048` retain 59.21%.
 | 8192 | 1 | 249.9 | 176.0 | 1.42 | 4.0 | 5.7 |
 | 8192 | 32 | 233.0 | 164.2 | 1.42 | 4.3 | 6.1 |
 
-Speedups sit between 1.35 and 1.43 across the sweep: 93-99% of the parameter ratio, and 79-87% of the
+Speedups sit between 1.36 and 1.42 across the sweep: 94-98% of the parameter ratio, and 81-84% of the
 FLOP ratio at the same length, the shortfall being arithmetic-intensity loss. From batch 8 upward the
 wall-to-GPU ratio is 1.00-1.03, so the forward is device-bound and removed arithmetic converts largely
 into latency rather than into slack.
 
 ### L2 — end-to-end, 100 candidates per query
 
-Candidate batch **8 is the best operating point**: 1037.8 ms against 1432.1 ms (1.38x), 0.93 against
-0.67 queries per second. ArguAna reproduces it: 1703.5 -> 1247.2 ms (1.37x).
+FiQA2018 medians, candidate batch 8: **1039.0 ms for I+L and 940.7 ms for I+H+L** against 1429.1 ms
+for the base, i.e. 1.38x and 1.52x, with 0.93 and 1.02 queries per second against 0.67. At batch 1
+the same runs give 2648.9 -> 1925.0 and 1870.5 ms (1.38x / 1.42x).
+
+ArguAna at batch 8 reproduces the ordering: 1699.3 -> 1247.9 ms (1.36x) for I+L and 1134.8 ms (1.50x)
+for I+H+L. At batch 1 the two compressed models are indistinguishable (2238.1 and 2246.3 ms), so
+head-group pruning does not lower the median in every measured setting.
+
+The 4B pair prefers batch 1 (4258.3 -> 3008.5 / 2861.8 ms, 1.42x / 1.49x) and gains more at batch 8
+(5133.7 -> 3463.6 / 3204.6 ms, 1.48x / 1.60x).
 
 Two effects shape the curve:
 
@@ -87,23 +96,24 @@ lowers the ratio rather than biasing it.
 
 ### L3 — concurrency
 
-At candidate batch 16, throughput is nearly flat from concurrency 1 to 8 (0.55-0.56 against 0.77-0.79
-queries per second, about 1.4x) while p95 grows linearly (2559 -> 15766 ms for the base). Step wall
-time is close to step GPU time (215 against 244 ms), so the single-stream engine is already
-compute-bound and extra concurrency only queues requests.
+At candidate batch 16, I+H+L reaches about 1.6x the source query throughput at concurrency 1 (0.87
+against 0.55 queries/s) and at concurrency 8 (0.88 against 0.56), while throughput stays flat across
+the two settings and latency grows (base p95 2570.8 -> 15817.0 ms). The single-stream engine is
+already compute-bound, so extra concurrency only queues requests.
 
 ### Memory
 
-Peak allocated memory at 8192 tokens and batch 32 falls only from 75.70 to 73.9 GiB: the peak is set
-by the `batch x seq` activations, not by the weights. Weight-dominated small-batch regimes do improve
-clearly (for example `512 x 1`: 7.72 -> 4.63 GiB on the 4B pair).
+Peak memory was not measured as part of the reported runtime study. Pruning shrinks weights, while at
+fixed `batch x seq` the peak is dominated by activations; the reported figures establish latency
+improvements, not memory savings.
 
 ## 4B reference
 
-For Qwen3-Reranker-4B (36L/I9728/4.022B -> 24L/I8192/2.527B -> 24L/I8192/kv6/2.370B) the same sweep
-gave 1.47x / 1.54x at `512, bs=1`, 1.49x / 1.67x at `8192, bs=32`, and 1.50x / 1.64x in QPS. Note
-the inverted batching optimum: 4B is fastest at `cb=1`, because a single forward is already long,
-while 0.6B peaks at `cb=8` because launch overhead dominates.
+For Qwen3-Reranker-4B (36L/I9728/4.022B -> 24L/I8192/2.527B -> 24L/I8192/Q24-KV6/2.370B) the same
+sweep gave 1.47x / 1.54x at `512, bs=1`, 1.48x / 1.59x at `2048, bs=1`, and 1.49x / 1.67x at
+`8192, bs=32`, against a 59.47% decoder-FLOP retention for I+L and 54.20% for I+H+L. Note the
+inverted batching optimum: 4B is fastest at `cb=1`, because a single forward is already long, while
+0.6B peaks at `cb=8` because launch overhead dominates.
 
 ## What these numbers do not include
 
