@@ -7,8 +7,15 @@
 
 [Pipeline](#pipeline) · [Quick Start](#quick-start) · [Pruning](#pruning) · [Recovery](#recovery) · [Results](#results) · [Benchmark](#deployment-benchmark) · [Limitations](#what-this-repository-does-not-reproduce)
 
-Checkpoints are published in the
-[Hugging Face collection](https://huggingface.co/collections/Yuanbao-Search/yuanbao-reranker-v1.5).
+Released checkpoints:
+
+| Model | Parameters | Hub |
+| :--- | ---: | :--- |
+| Yuanbao-Reranker v1.5 0.4B | 0.410B | [tencent/Tencent-Yuanbao-Reranker-v1.5-0.4B](https://huggingface.co/tencent/Tencent-Yuanbao-Reranker-v1.5-0.4B) |
+| Yuanbao-Reranker v1.5 2B | 2.370B | [tencent/Tencent-Yuanbao-Reranker-v1.5-2B](https://huggingface.co/tencent/Tencent-Yuanbao-Reranker-v1.5-2B) |
+
+Both are plain dense Qwen3 checkpoints and load with `transformers`; see the model cards for the
+scoring snippet and the prompt layout.
 
 The 2.527B FFN-and-layer target derived from the 4B source reaches a five-panel mean nDCG@10 (×100)
 of **72.14**, against 73.63 for the published v1 baseline, with **37.15% fewer parameters**. Across
