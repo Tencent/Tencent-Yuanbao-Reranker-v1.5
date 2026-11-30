@@ -1,0 +1,45 @@
+{
+  "_about": "Qwen3-Reranker-0.6B -> I2560, then depth 18. Target: 0.410B (31.16% fewer).",
+  "_notes": [
+    "Stage 1: python -m yuanbao_reranker.prune.importance --target_inter 2560 ...",
+    "Stage 2: this config, trained at the full 28-layer depth.",
+    "Stage 3: python -m yuanbao_reranker.export --depth 18 --check-data <groups.jsonl>",
+    "Only the retained prefix (layer index 17) is supervised; the report does not specify ",
+    "auxiliary depths for the 0.6B target, so none are invented here."
+  ],
+
+  "model": "./models/qwen3-0.6b-i2560-wanda",
+  "data": "./data/groups.with-teacher.jsonl",
+  "output_dir": "./outputs/qwen3-0.6b-i2560-l18",
+
+  "lr": 1e-5,
+  "weight_decay": 0.0,
+  "epochs": 1.0,
+  "max_steps": 21502,
+  "batch_size": 1,
+  "grad_accum": 16,
+  "warmup_ratio": 0.05,
+  "lr_scheduler": "cosine",
+
+  "max_length": 4096,
+  "dtype": "bfloat16",
+  "attn": "sdpa",
+  "template": "v1",
+  "seed": 42,
+  "log_every": 10,
+  "save_every": 2000,
+  "gradient_checkpointing": true,
+  "rank_weight": 1.0,
+
+  "ee": {
+    "enabled": true,
+    "layer_indices": [17],
+    "main_loss_weight": 1.0,
+    "layer_loss_weight": 1.0,
+    "rank_weight": 1.0,
+    "mse_weight": 0.02,
+    "kl_weight": 0.08,
+    "kd_weight": 0.1,
+    "weight_schedule": "uniform"
+  }
+}

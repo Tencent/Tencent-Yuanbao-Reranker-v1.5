@@ -1,0 +1,44 @@
+{
+  "_about": "Recovery config. Copy, edit the paths, and pass to `python -m yuanbao_reranker.train --config`.",
+  "_notes": [
+    "Keys starting with an underscore are ignored by the loader; use them for comments.",
+    "ee.layer_indices are 0-based. The last layer is the teacher and must not appear.",
+    "Depth pruning = supervise the retained prefix here, then run `python -m yuanbao_reranker.export`.",
+    "Set rank_weight to 0 to train without teacher scores."
+  ],
+
+  "model": "./models/qwen3-0.6b-i2560-wanda",
+  "data": "./data/groups.with-teacher.jsonl",
+  "output_dir": "./outputs/recovery",
+
+  "lr": 1e-5,
+  "weight_decay": 0.0,
+  "epochs": 1.0,
+  "max_steps": -1,
+  "batch_size": 1,
+  "grad_accum": 1,
+  "warmup_ratio": 0.05,
+  "lr_scheduler": "cosine",
+
+  "max_length": 4096,
+  "dtype": "bfloat16",
+  "attn": "sdpa",
+  "template": "v1",
+  "seed": 42,
+  "log_every": 1,
+  "save_every": 0,
+  "gradient_checkpointing": true,
+  "rank_weight": 1.0,
+
+  "ee": {
+    "enabled": true,
+    "layer_indices": [17],
+    "main_loss_weight": 1.0,
+    "layer_loss_weight": 1.0,
+    "rank_weight": 1.0,
+    "mse_weight": 0.02,
+    "kl_weight": 0.08,
+    "kd_weight": 0.1,
+    "weight_schedule": "uniform"
+  }
+}

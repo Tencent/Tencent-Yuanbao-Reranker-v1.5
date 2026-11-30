@@ -1,0 +1,45 @@
+{
+  "_about": "Qwen3-Reranker-4B -> I8192 + Q24/KV6, then depth 24. Target: 2.370B (41.07% fewer).",
+  "_notes": [
+    "Stage 1: python -m yuanbao_reranker.prune.ffn_head --target_inter 8192 --target_kv_heads 6 ...",
+    "Stage 2: this config, trained at the full 36-layer depth.",
+    "Stage 3: python -m yuanbao_reranker.export --depth 24 --check-data <groups.jsonl>",
+    "Head removal costs 1.30 average points for a further 6.2% of parameters, so it is worth it ",
+    "only when the budget is tight."
+  ],
+
+  "model": "./models/qwen3-4b-i8192-q24kv6-wanda",
+  "data": "./data/groups.with-teacher.jsonl",
+  "output_dir": "./outputs/qwen3-4b-i8192-q24kv6-l24",
+
+  "lr": 1e-5,
+  "weight_decay": 0.0,
+  "epochs": 1.0,
+  "max_steps": 21502,
+  "batch_size": 1,
+  "grad_accum": 16,
+  "warmup_ratio": 0.05,
+  "lr_scheduler": "cosine",
+
+  "max_length": 4096,
+  "dtype": "bfloat16",
+  "attn": "sdpa",
+  "template": "v1",
+  "seed": 42,
+  "log_every": 10,
+  "save_every": 2000,
+  "gradient_checkpointing": true,
+  "rank_weight": 1.0,
+
+  "ee": {
+    "enabled": true,
+    "layer_indices": [23, 27, 31],
+    "main_loss_weight": 1.0,
+    "layer_loss_weight": 1.0,
+    "rank_weight": 1.0,
+    "mse_weight": 0.02,
+    "kl_weight": 0.08,
+    "kd_weight": 0.1,
+    "weight_schedule": "uniform"
+  }
+}

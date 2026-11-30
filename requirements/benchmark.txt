@@ -1,0 +1,8 @@
+torch>=2.4
+transformers>=4.51
+numpy>=1.24
+pyarrow>=15
+# Optional: flash-attention 2. The default is sdpa; --attn flash_attention_2 needs this.
+# flash-attn>=2.6
+# Optional: vLLM serving benchmark (yuanbao_reranker.vllm_bench).
+# vllm>=0.8

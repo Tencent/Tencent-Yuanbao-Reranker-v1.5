@@ -1,0 +1,82 @@
+NOTICE
+
+Yuanbao-Reranker v1.5
+Copyright 2026 Tencent.
+
+This product includes software and model components developed by third parties. The following
+attributions are provided in accordance with their respective licenses.
+
+
+--------------------------------------------------------------------------------
+Qwen3
+--------------------------------------------------------------------------------
+Backbone architecture and tokenizer for the source and target checkpoints, and the origin of the
+prompt layout used by the `qwen3` template.
+
+  Copyright 2025 Alibaba Group Holding Limited
+  Licensed under the Apache License, Version 2.0
+  https://github.com/QwenLM/Qwen3
+
+
+--------------------------------------------------------------------------------
+Yuanbao-Reranker (v1)
+--------------------------------------------------------------------------------
+The ranking objective, the groupwise data layout and the training loop in this repository are
+adapted from v1.
+
+  Xu, Hongyuan; Ye, Dezhi; Cao, Jiahao; Liu, Jie; Liang, Haijin; Shi, Haibo; Ma, Jin.
+  "Yuanbao-Reranker: Document-Grounded Synthesis and Preference Distillation for Text
+  Reranking." arXiv:2611.10405, 2026.
+  Copyright 2026 Tencent.
+  Licensed under the Apache License, Version 2.0
+  https://github.com/Yuanbao-Search/Yuanbao-Reranker
+
+
+--------------------------------------------------------------------------------
+WANDA
+--------------------------------------------------------------------------------
+The activation-aware channel saliency criterion used by `yuanbao_reranker.prune.importance`.
+
+  Sun, Mingjie; Liu, Zhuang; Bair, Anna; Kolter, J. Zico. "A Simple and Effective Pruning
+  Approach for Large Language Models." arXiv:2306.11695, 2023.
+  https://arxiv.org/abs/2306.11695
+
+
+--------------------------------------------------------------------------------
+SparseGPT
+--------------------------------------------------------------------------------
+The OBS-based criterion and the least-squares output compensation used by
+`--method sparsegpt`.
+
+  Frantar, Elias; Alistarh, Dan. "SparseGPT: Massive Language Models Can Be Accurately Pruned
+  in One-Shot." arXiv:2301.00774, 2023.
+  https://arxiv.org/abs/2301.00774
+
+
+--------------------------------------------------------------------------------
+GQA
+--------------------------------------------------------------------------------
+Group-preserving attention-head removal (n_q = G * n_kv) follows the grouped-query formulation.
+
+  Ainslie, Joshua; Lee-Thorp, James; de Jong, Michiel; Zemlyanskiy, Yury; Lebron, Federico;
+  Sanghai, Sumit. "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head
+  Checkpoints." arXiv:2305.13245, 2023.
+  https://arxiv.org/abs/2305.13245
+
+
+--------------------------------------------------------------------------------
+MTEB and pytrec_eval
+--------------------------------------------------------------------------------
+Evaluation protocol and ranking metric computation. Neither is redistributed here; both are
+installed separately.
+
+  MTEB        https://github.com/embeddings-benchmark/mteb     (Apache-2.0)
+  pytrec_eval https://github.com/terrierteam/pytrec_eval       (MIT)
+
+
+--------------------------------------------------------------------------------
+Model checkpoints
+--------------------------------------------------------------------------------
+No model weights are included in this repository. The mxbai-rerank-base-v2 and
+bge-reranker-v2-gemma sources are third-party checkpoints and remain subject to their own
+licenses; users must obtain them from their original publishers.

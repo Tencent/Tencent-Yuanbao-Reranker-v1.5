@@ -1,0 +1,33 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Models, data and run artifacts are never committed
+models/
+outputs/
+data/
+calib/
+results/
+pair_bank/
+*.safetensors
+*.bin
+*.pth
+*.npz
+*.arrow
+*.parquet
+*.jsonl
+*.log
+*.pdf
+
+# Local secrets and overrides
+*.pem
+id_rsa
+id_ed25519
+.env
