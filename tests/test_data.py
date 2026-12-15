@@ -93,13 +93,14 @@ def test_collator_can_skip_teacher_scores(groups_file, tokenizer):
 
 def test_long_document_is_shortened_not_truncated_at_the_tail(groups_file, tokenizer):
     """A document that does not fit must lose text, keeping the answer and the header."""
-    # Chrome for this stand-in tokenizer runs ~270 tokens, so pick a budget just above it.
-    dataset = GroupDataset(groups_file, tokenizer, max_length=320)
+    # Chrome for this stand-in tokenizer runs ~340 tokens (the think block is char-level here),
+    # so pick a budget just above it.
+    dataset = GroupDataset(groups_file, tokenizer, max_length=400)
     item = dataset[0]
     for ids, labels, position in zip(
         item["input_ids"], item["labels"], item["score_positions"]
     ):
-        assert len(ids) <= 320
+        assert len(ids) <= 400
         yes_id, no_id = yes_no_ids(tokenizer)
         assert ids[position + 1] in (yes_id, no_id)
         # The system header survives, so the model still sees a well-formed prompt.

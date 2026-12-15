@@ -11,6 +11,8 @@ from yuanbao_reranker.prompts import (
     END_OF_TURN,
     QWEN3,
     SYSTEM,
+    THINK,
+    TRAIN_SEPARATOR,
     V1,
     encode_pair,
     encode_training_pair,
@@ -28,21 +30,35 @@ FORBIDDEN = ["".join(parts) for parts in (
 
 
 def test_v1_layout_is_exact():
+    """The v1 layout keeps the field tags and ends the assistant turn with the think block."""
     source = V1.build_source("ins", "q", "d")
     assert source == (
         "<|im_start|>system\n"
         + SYSTEM
         + "<|im_end|>\n<|im_start|>user\n"
-        + ": ins\n: q\n: d"
+        + "<Instruct>: ins\n\n<Query>: q\n\n<Document>: d"
         + "<|im_end|>\n<|im_start|>assistant\n"
     )
-    assert V1.cue == "\n\n\n\n"
-    assert V1.build_prompt("ins", "q", "d") == source + "\n\n\n\n"
+    assert V1.cue == THINK
+    assert V1.cue == "<think>\n\n</think>\n\n"
+    assert V1.build_prompt("ins", "q", "d") == source + "<think>\n\n</think>\n\n"
 
 
-def test_v1_target_supervises_the_newline_block():
-    assert V1.build_target(True) == "\n\n\n\nyes" + END_OF_TURN
-    assert V1.build_target(False) == "\n\n\n\nno" + END_OF_TURN
+def test_v1_never_ends_the_assistant_turn_with_bare_newlines():
+    prompt = V1.build_prompt("ins", "q", "d")
+    assert prompt.endswith("<|im_start|>assistant\n<think>\n\n</think>\n\n")
+    assert "<|im_start|>user\n: " not in prompt
+    assert "<|im_start|>user\n<Instruct>: ins" in prompt
+
+
+def test_v1_training_source_uses_the_single_newline_separator():
+    source = V1.build_source("ins", "q", "d", TRAIN_SEPARATOR)
+    assert "<Instruct>: ins\n<Query>: q\n<Document>: d<|im_end|>" in source
+    assert "\n\n<Query>" not in source
+
+
+def test_v1_target_supervises_the_think_block():
+    assert V1.build_target(True) == "<think>\n\n</think>\n\n" + "yes" + END_OF_TURN
 
 
 def test_qwen3_layout_puts_the_reasoning_block_in_the_prompt():
@@ -82,14 +98,23 @@ def test_negative_candidates_carry_the_no_token(tokenizer, template):
     assert labels[position + 1] == no_id
 
 
-def test_inference_prompt_matches_the_training_prefix(tokenizer):
-    for template in (V1, QWEN3):
-        train_ids, _, position = encode_training_pair(
-            tokenizer, template, "ins", "q", "d", positive=True
-        )
-        served = encode_pair(tokenizer, template, "ins", "q", "d")
-        # The serving prompt is the training sequence truncated right after score_position.
-        assert train_ids[: position + 1] == served
+@pytest.mark.parametrize("template", [V1, QWEN3])
+def test_inference_prompt_matches_the_training_prefix(tokenizer, template):
+    ids, _, position = encode_training_pair(
+        tokenizer, template, "ins", "q", "d", positive=True
+    )
+    trained = tokenizer.encode(
+        template.build_source("ins", "q", "d", TRAIN_SEPARATOR) + template.cue,
+        add_special_tokens=False,
+    )
+    # The serving prompt is the training sequence truncated right after score_position.
+    assert ids[: position + 1] == trained
+
+    # Whatever the separator, the assistant turn must end with the think block, never with bare
+    # newlines: the read-out position has to be the one that predicted the answer during training.
+    served = encode_pair(tokenizer, template, "ins", "q", "d")
+    tail = tokenizer.encode("<|im_start|>assistant\n<think>\n\n</think>\n\n", add_special_tokens=False)
+    assert served[-len(tail):] == tail
 
 
 def test_unknown_template_fails_loudly():
